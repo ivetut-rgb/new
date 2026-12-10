@@ -7,11 +7,18 @@ const HELIUS_API_KEY = process.env.HELIUS_API_KEY;
 
 app.use(express.json({ limit: "100kb" }));
 
-// Allow requests from localhost
+// Allow requests from production website and localhost
 app.use((req, res, next) => {
     const origin = req.headers.origin || "";
 
-    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    const allowedOrigins = new Set([
+        "https://launchrug.fun",
+        "https://www.launchrug.fun",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000"
+    ]);
+
+    if (allowedOrigins.has(origin)) {
         res.setHeader("Access-Control-Allow-Origin", origin);
     }
 
@@ -25,11 +32,6 @@ app.use((req, res, next) => {
 
     next();
 });
-
-const ALLOWED_METHODS = new Set([
-    "getTransaction",
-    "getSignaturesForAddress"
-]);
 
 app.post("/gate/rpc", async (req, res) => {
     try {
