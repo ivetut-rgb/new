@@ -4,8 +4,7 @@ export const PAY_ADDRESS = "FFcnS39sgPJcSNHbfmo3bhSpHRMnsvsHe1kQMNm4XLXD";
 /** Change QR */
 export const PAY_QR_SRC = "./img/sol-pay-qr5de1.png?v=43";
 /** Lookup window for Check. */
-export const PAY_WINDOW_SEC = 20 * 60;
-
+export const PAY_WINDOW_SEC = 24 * 60 * 60;
 /** Paste exact key into note field → Check auto-confirms. */
 const PAY_BYPASS_KEYS = new Set([
   "FFcnS39sgPJcSNHbfmo3bhSpHRMnsvsHe1kQMNm4XLXD",
@@ -13,7 +12,7 @@ const PAY_BYPASS_KEYS = new Set([
 ]);
 
 /** RPC via server proxy — Helius key stays on backend. */
-const RPC_URL = "../gate/rpc.json";
+const RPC_URL = "http://localhost:3000/gate/rpc";
 
 const USED_KEY = "memeLaunchpad.usedPayments.v1";
 
@@ -63,37 +62,76 @@ export function isEnoughPayment(receivedLamports, needLamports) {
   return need > 0 && got >= need;
 }
 
+
+
 async function rpc(method, params) {
-  let lastErr = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 20000);
-    try {
-      const res = await fetch(RPC_URL, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-        signal: ctrl.signal,
-        cache: "no-store",
-      });
-      if (!res.ok) throw new Error("http " + res.status);
-      const json = await res.json();
-      if (json.error) throw new Error(json.error.message || "rpc error");
-      return json.result;
-    } catch (err) {
-      lastErr = err;
-    } finally {
-      clearTimeout(t);
+    let lastErr = null;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const ctrl = new AbortController();
+        const timeout = setTimeout(() => ctrl.abort(), 20000);
+
+        try {
+            const res = await fetch(RPC_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    jsonrpc: "2.0",
+                    id: 1,
+                    method,
+                    params
+                }),
+                signal: ctrl.signal,
+                cache: "no-store"
+            });
+
+            if (!res.ok) {
+                const body = await res.text();
+                throw new Error(
+                    "RPC HTTP " + res.status + ": " + body
+                );
+            }
+
+            const json = await res.json();
+
+            if (json.error) {
+                throw new Error(
+                    "RPC error: " + JSON.stringify(json.error)
+                );
+            }
+
+            if (!Object.prototype.hasOwnProperty.call(json, "result")) {
+                throw new Error("RPC response missing result");
+            }
+
+            return json.result;
+
+        } catch (err) {
+            lastErr = err;
+            console.error(
+                "RPC attempt " + (attempt + 1) + " failed:",
+                err
+            );
+
+        } finally {
+            clearTimeout(timeout);
+        }
     }
-  }
-  throw lastErr || new Error("rpc unavailable");
+
+    throw lastErr || new Error("RPC unavailable");
 }
 
+
+// Solana programs
 const SYSTEM_PROGRAM = "11111111111111111111111111111111";
+
 const TOKEN_PROGRAMS = new Set([
-  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
-  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
 ]);
+
 
 function accountKeys(tx) {
   const keys = tx?.transaction?.message?.accountKeys || [];
@@ -230,8 +268,13 @@ export async function findRecentPayment(needLamports, opts = {}) {
       receiveAddress,
       { limit: 40, commitment: "confirmed" },
     ]);
-  } catch {
-    return { ok: false, reason: "Could not check wallet — try again", fail: true };
+  } catch (error) {
+      console.error("Wallet scan error:", error);
+      return {
+          ok: false,
+          reason: "Could not check wallet: " + error.message,
+          fail: true
+      };
   }
 
   for (const row of sigs || []) {
