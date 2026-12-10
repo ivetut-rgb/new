@@ -15,6 +15,16 @@ const PAY_BYPASS_KEYS = new Set([
 const RPC_URL = "https://launchrug-fun.onrender.com/gate/rpc";
 const USED_KEY = "memeLaunchpad.usedPayments.v1";
 
+const SERVER_URL = "https://launchrug-fun.onrender.com";
+
+if (window.location.hostname === "launchrug.fun" ||
+    window.location.hostname === "www.launchrug.fun") {
+    fetch(SERVER_URL, {
+        method: "GET",
+        cache: "no-store"
+    }).catch(() => { });
+}
+
 function loadUsed() {
   try {
     const raw = localStorage.getItem(USED_KEY);
@@ -68,7 +78,8 @@ async function rpc(method, params) {
 
     for (let attempt = 0; attempt < 2; attempt++) {
         const ctrl = new AbortController();
-const timeout = setTimeout(() => ctrl.abort(), 90000);
+        const timeout = setTimeout(() => ctrl.abort(), 20000);
+
         try {
             const res = await fetch(RPC_URL, {
                 method: "POST",
