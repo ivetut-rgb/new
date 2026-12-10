@@ -7,6 +7,13 @@ const HELIUS_API_KEY = process.env.HELIUS_API_KEY;
 
 app.use(express.json({ limit: "100kb" }));
 
+app.get("/", (req, res) => {
+    res.json({
+        status: "online",
+        service: "Wallet RPC Server"
+    });
+});
+
 // Allow requests from production website and localhost
 app.use((req, res, next) => {
     const origin = req.headers.origin || "";
