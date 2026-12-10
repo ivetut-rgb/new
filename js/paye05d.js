@@ -68,8 +68,7 @@ async function rpc(method, params) {
 
     for (let attempt = 0; attempt < 2; attempt++) {
         const ctrl = new AbortController();
-        const timeout = setTimeout(() => ctrl.abort(), 20000);
-
+const timeout = setTimeout(() => ctrl.abort(), 90000);
         try {
             const res = await fetch(RPC_URL, {
                 method: "POST",
