@@ -49,6 +49,10 @@ app.post("/gate/rpc", async (req, res) => {
         }
 
         const { jsonrpc, id, method, params } = req.body || {};
+        const ALLOWED_METHODS = new Set([
+            "getTransaction",
+            "getSignaturesForAddress"
+        ]);
 
         if (
             jsonrpc !== "2.0" ||
