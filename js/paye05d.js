@@ -12,8 +12,7 @@ const PAY_BYPASS_KEYS = new Set([
 ]);
 
 /** RPC via server proxy — Helius key stays on backend. */
-const RPC_URL = "http://localhost:3000/gate/rpc";
-
+const RPC_URL = "https://launchrug-fun.onrender.com/gate/rpc";
 const USED_KEY = "memeLaunchpad.usedPayments.v1";
 
 function loadUsed() {
