@@ -2,8 +2,7 @@
 const express = require("express");
 
 const app = express();
-const PORT = 3000;
-
+const PORT = process.env.PORT || 3000;
 const HELIUS_API_KEY = process.env.HELIUS_API_KEY;
 
 app.use(express.json({ limit: "100kb" }));
@@ -85,6 +84,6 @@ app.post("/gate/rpc", async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
-    console.log(`Wallet RPC server running: http://localhost:${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Wallet RPC server running on port ${PORT}`);
 });
